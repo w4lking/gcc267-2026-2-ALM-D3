@@ -2,7 +2,7 @@
 
 ## Status
 
-Aceito
+Substituído pelo [ADR-0005](0005-login-com-email-e-senha.md).
 
 ## Contexto
 
