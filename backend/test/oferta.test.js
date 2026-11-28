@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 
 const { prisma, limparBanco, encerrarBanco } = require('./ajuda/banco');
-const { criarUsuario, criarOfertaComSessoes, agendar } = require('./ajuda/fabrica');
+const { criarUsuario, criarOfertaComSessoes, agendar, como } = require('./ajuda/fabrica');
 const app = require('../src/app');
 const { hoje, somarDias, somarMeses, diaSemana } = require('../src/comum/datas');
 const { gerarSessoes } = require('../src/oferta/geracaoSessoes');
@@ -19,8 +19,6 @@ beforeEach(async () => {
   aluno = await criarUsuario('ALUNO', 'Ana');
 });
 after(encerrarBanco);
-
-const como = (usuario) => ({ 'X-Usuario-Id': String(usuario.id) });
 
 function assertErro(resposta, status, codigo) {
   assert.equal(resposta.status, status, JSON.stringify(resposta.body));
@@ -106,7 +104,7 @@ describe('POST /ofertas', () => {
   });
 
   test('exige monitor identificado', async () => {
-    assertErro(await request(app).post('/ofertas').send(novaOferta()), 401, 'IDENTIFICACAO_OBRIGATORIA');
+    assertErro(await request(app).post('/ofertas').send(novaOferta()), 401, 'AUTENTICACAO_OBRIGATORIA');
     assertErro(await request(app).post('/ofertas').set(como(aluno)).send(novaOferta()), 403, 'PAPEL_NAO_PERMITIDO');
   });
 
@@ -302,7 +300,7 @@ describe('sessões', () => {
 
   test('GET /sessoes/:id exige identificação e responde 404 para inexistente', async () => {
     const oferta = await criarOfertaComSessoes(monitor);
-    assertErro(await request(app).get(`/sessoes/${oferta.sessoes[0].id}`), 401, 'IDENTIFICACAO_OBRIGATORIA');
+    assertErro(await request(app).get(`/sessoes/${oferta.sessoes[0].id}`), 401, 'AUTENTICACAO_OBRIGATORIA');
     assertErro(await request(app).get('/sessoes/999999').set(como(aluno)), 404, 'SESSAO_NAO_ENCONTRADA');
   });
 

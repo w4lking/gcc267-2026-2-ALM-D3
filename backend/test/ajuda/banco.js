@@ -9,6 +9,8 @@ const path = require('node:path');
 
 const arquivo = path.join(os.tmpdir(), `monitoria-teste-${process.pid}-${Date.now()}.db`);
 process.env.DATABASE_URL = `file:${arquivo.replaceAll('\\', '/')}`;
+process.env.NODE_ENV = 'test';
+process.env.JWT_SEGREDO = 'segredo-dos-testes';
 
 execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], {
   cwd: path.join(__dirname, '..', '..'),

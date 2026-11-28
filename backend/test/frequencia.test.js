@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 
 const { prisma, limparBanco, encerrarBanco } = require('./ajuda/banco');
-const { criarUsuario, criarOfertaComSessoes, agendar } = require('./ajuda/fabrica');
+const { criarUsuario, criarOfertaComSessoes, agendar, como } = require('./ajuda/fabrica');
 const app = require('../src/app');
 
 let monitor;
@@ -19,8 +19,6 @@ beforeEach(async () => {
   outroAluno = await criarUsuario('ALUNO', 'Bruno');
 });
 after(encerrarBanco);
-
-const como = (usuario) => ({ 'X-Usuario-Id': String(usuario.id) });
 
 function assertErro(resposta, status, codigo) {
   assert.equal(resposta.status, status, JSON.stringify(resposta.body));
@@ -117,6 +115,6 @@ describe('GET /frequencias', () => {
     assertErro(await listar(monitor, `?ofertaId=${outra.id}`), 403, 'ACESSO_NEGADO');
     assertErro(await listar(monitor, '?sessaoId=999999'), 404, 'SESSAO_NAO_ENCONTRADA');
     assertErro(await listar(monitor, '?ofertaId=999999'), 404, 'OFERTA_NAO_ENCONTRADA');
-    assertErro(await request(app).get('/frequencias'), 401, 'IDENTIFICACAO_OBRIGATORIA');
+    assertErro(await request(app).get('/frequencias'), 401, 'AUTENTICACAO_OBRIGATORIA');
   });
 });

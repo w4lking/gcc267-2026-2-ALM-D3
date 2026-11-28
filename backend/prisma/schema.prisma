@@ -45,6 +45,9 @@ model Usuario {
   nome         String
   email        String        @unique
   papel        Papel
+  // Hash bcrypt (ADR-0005). Opcional só para não quebrar bancos já existentes:
+  // usuário sem senha não consegue fazer login.
+  senhaHash    String?
   criadoEm     DateTime      @default(now())
   ofertas      Oferta[]
   agendamentos Agendamento[]

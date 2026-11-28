@@ -1,41 +1,40 @@
-// Identificação simplificada pelo cabeçalho X-Usuario-Id (ADR-0003).
-// Trocar por autenticação real deve alterar apenas este arquivo.
+// Identificação do usuário pelo token de acesso: Authorization: Bearer <token> (ADR-0005).
 
 const prisma = require('./prisma');
 const { naoAutenticado, proibido } = require('./erros');
+const { lerToken } = require('./autenticacao');
 
-// Global: anexa o usuário em req.usuario (ou null, se o cabeçalho não veio).
-// Cabeçalho presente com id inválido ou inexistente responde 401 em qualquer rota.
+// Global: anexa o usuário em req.usuario (ou null, se não veio token).
+// Token inválido, expirado ou de usuário removido responde 401 em qualquer rota.
 async function identificarUsuario(req, res, next) {
-  const cabecalho = req.get('X-Usuario-Id');
+  const cabecalho = req.get('Authorization');
   req.usuario = null;
 
   if (cabecalho === undefined) {
     return next();
   }
 
-  const id = Number(cabecalho);
-  const usuario = Number.isInteger(id) && id > 0
-    ? await prisma.usuario.findUnique({ where: { id } })
-    : null;
+  const [tipo, token] = cabecalho.split(' ');
+  const id = tipo === 'Bearer' && token ? lerToken(token) : null;
+  const usuario = id ? await prisma.usuario.findUnique({ where: { id } }) : null;
 
   if (!usuario) {
-    throw naoAutenticado('USUARIO_INVALIDO', 'O usuário informado em X-Usuario-Id não existe.');
+    throw naoAutenticado('TOKEN_INVALIDO', 'Sessão inválida ou expirada. Faça login novamente.');
   }
 
   req.usuario = usuario;
   next();
 }
 
-// Por rota: exige que a requisição tenha um usuário identificado.
+// Por rota: exige que a requisição tenha um usuário autenticado.
 function exigirUsuario(req, res, next) {
   if (!req.usuario) {
-    throw naoAutenticado('IDENTIFICACAO_OBRIGATORIA', 'Informe o cabeçalho X-Usuario-Id.');
+    throw naoAutenticado('AUTENTICACAO_OBRIGATORIA', 'Faça login para continuar.');
   }
   next();
 }
 
-// Por rota: exige usuário identificado com um dos papéis informados.
+// Por rota: exige usuário autenticado com um dos papéis informados.
 function exigirPapel(...papeis) {
   return (req, res, next) => {
     exigirUsuario(req, res, () => {

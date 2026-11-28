@@ -1,11 +1,15 @@
 // Dados de exemplo para desenvolvimento.
 // ATENÇÃO: apaga todos os dados do banco antes de inserir.
 // As datas são relativas ao dia de hoje, para sempre haver sessões passadas e futuras.
+// Todas as contas usam a senha de demonstração SENHA_DEMONSTRACAO.
 
 const prisma = require('../src/comum/prisma');
 
 const { hoje, somarDias } = require('../src/comum/datas');
 const { gerarSessoes } = require('../src/oferta/geracaoSessoes');
+const { gerarHashSenha } = require('../src/comum/autenticacao');
+
+const SENHA_DEMONSTRACAO = 'monitoria123';
 
 async function limparBanco() {
   await prisma.frequencia.deleteMany();
@@ -33,14 +37,17 @@ async function criarOferta(monitor, dados, horarios, de, ate) {
 async function main() {
   await limparBanco();
 
+  const senhaHash = await gerarHashSenha(SENHA_DEMONSTRACAO);
+  const usuario = (nome, email, papel) => prisma.usuario.create({ data: { nome, email, papel, senhaHash } });
+
   const [carla, diego] = await Promise.all([
-    prisma.usuario.create({ data: { nome: 'Carla Mendes', email: 'carla@estudante.ufla.br', papel: 'MONITOR' } }),
-    prisma.usuario.create({ data: { nome: 'Diego Rocha', email: 'diego@estudante.ufla.br', papel: 'MONITOR' } }),
+    usuario('Carla Mendes', 'carla@estudante.ufla.br', 'MONITOR'),
+    usuario('Diego Rocha', 'diego@estudante.ufla.br', 'MONITOR'),
   ]);
   const [ana, bruno, julia] = await Promise.all([
-    prisma.usuario.create({ data: { nome: 'Ana Souza', email: 'ana@estudante.ufla.br', papel: 'ALUNO' } }),
-    prisma.usuario.create({ data: { nome: 'Bruno Lima', email: 'bruno@estudante.ufla.br', papel: 'ALUNO' } }),
-    prisma.usuario.create({ data: { nome: 'Júlia Castro', email: 'julia@estudante.ufla.br', papel: 'ALUNO' } }),
+    usuario('Ana Souza', 'ana@estudante.ufla.br', 'ALUNO'),
+    usuario('Bruno Lima', 'bruno@estudante.ufla.br', 'ALUNO'),
+    usuario('Júlia Castro', 'julia@estudante.ufla.br', 'ALUNO'),
   ]);
 
   const dataHoje = hoje();
@@ -123,7 +130,7 @@ async function main() {
   });
 
   console.log(
-    `Seed concluído: ${await prisma.usuario.count()} usuários, ${await prisma.oferta.count()} ofertas, ` +
+    `Seed concluído: ${await prisma.usuario.count()} usuários (senha: ${SENHA_DEMONSTRACAO}), ${await prisma.oferta.count()} ofertas, ` +
       `${await prisma.sessao.count()} sessões, ${await prisma.agendamento.count()} agendamentos.`,
   );
 }
