@@ -13,7 +13,7 @@ export function RotaProtegida({ papelPermitido, children }: RotaProtegidaProps) 
   const location = useLocation();
 
   if (!usuario) {
-    return <Navigate to="/entrar" replace state={{ de: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ de: location.pathname }} />;
   }
 
   if (papelPermitido && usuario.papel !== papelPermitido) {
@@ -23,14 +23,14 @@ export function RotaProtegida({ papelPermitido, children }: RotaProtegidaProps) 
         <p>
           Esta página é exclusiva para usuários com papel{' '}
           <strong>{papelPermitido === 'ALUNO' ? 'Aluno' : 'Monitor'}</strong>. Você
-          está entrando como <strong>{usuario.nome}</strong> ({usuario.papel}).
+          está conectado como <strong>{usuario.nome}</strong> ({usuario.papel}).
         </p>
         <div className="acoes-linha">
           <Link to="/ofertas" className="btn btn-primario">
             Ir para Ofertas
           </Link>
-          <Link to="/entrar" className="btn btn-secundario">
-            Trocar usuário
+          <Link to="/login" className="btn btn-secundario">
+            Entrar com outra conta
           </Link>
         </div>
       </section>

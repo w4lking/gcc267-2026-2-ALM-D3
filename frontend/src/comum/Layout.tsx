@@ -1,14 +1,20 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useUsuario } from './contextoUsuario';
 
 export function Layout() {
-  const { usuario } = useUsuario();
+  const { usuario, sair } = useUsuario();
+  const navigate = useNavigate();
+
+  function aoSair() {
+    sair();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="app-header-inner">
-          <Link to={usuario ? '/ofertas' : '/entrar'} className="app-brand">
+          <Link to={usuario ? '/ofertas' : '/login'} className="app-brand">
             <span>Monitoria UFLA</span>
             <span className="app-brand-tag">GCC267</span>
           </Link>
@@ -61,13 +67,13 @@ export function Layout() {
                     {usuario.papel === 'ALUNO' ? 'Aluno' : 'Monitor'}
                   </span>
                 </div>
-                <Link to="/entrar" className="btn-trocar-usuario">
-                  Trocar usuário
-                </Link>
+                <button type="button" className="btn-trocar-usuario" onClick={aoSair}>
+                  Sair
+                </button>
               </>
             ) : (
-              <Link to="/entrar" className="btn-trocar-usuario">
-                Entrar como
+              <Link to="/login" className="btn-trocar-usuario">
+                Entrar
               </Link>
             )}
           </div>

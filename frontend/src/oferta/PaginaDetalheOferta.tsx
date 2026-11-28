@@ -386,7 +386,7 @@ export function PaginaDetalheOferta() {
             <p className="campo-ajuda">
               {usuario
                 ? 'Clique em "Ver sessão" para consultar quem está agendado.'
-                : 'Entre como um usuário para agendar ou ver detalhes dos agendados.'}
+                : 'Faça login para agendar ou ver quem está agendado.'}
             </p>
           </div>
 
