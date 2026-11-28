@@ -18,6 +18,9 @@ export function useConsultaApi<T>(
   const [carregando, setCarregando] = useState<boolean>(habilitado);
   const [erro, setErro] = useState<string | null>(null);
   const buscadorRef = useRef(buscador);
+  // Com dados já na tela, recarregar (após uma ação) não troca a página pelo
+  // estado de carregamento, para não perder a posição de rolagem.
+  const temDadosRef = useRef(false);
 
   useEffect(() => {
     buscadorRef.current = buscador;
@@ -25,12 +28,14 @@ export function useConsultaApi<T>(
 
   const recarregar = useCallback(async () => {
     if (!habilitado) return;
-    setCarregando(true);
+    if (!temDadosRef.current) setCarregando(true);
     setErro(null);
     try {
       const resultado = await buscadorRef.current();
       setDados(resultado);
+      temDadosRef.current = true;
     } catch (err) {
+      temDadosRef.current = false;
       setErro(extrairMensagemErro(err));
     } finally {
       setCarregando(false);
@@ -43,12 +48,14 @@ export function useConsultaApi<T>(
 
     void Promise.resolve().then(async () => {
       if (cancelado) return;
+      temDadosRef.current = false;
       setCarregando(true);
       setErro(null);
       try {
         const resultado = await buscador();
         if (!cancelado) {
           setDados(resultado);
+          temDadosRef.current = true;
         }
       } catch (err) {
         if (!cancelado) {

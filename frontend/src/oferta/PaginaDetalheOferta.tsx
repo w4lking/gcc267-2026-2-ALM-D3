@@ -377,6 +377,9 @@ export function PaginaDetalheOferta() {
         )}
       </section>
 
+      {/* Registrar frequência é a tarefa recorrente do monitor: fica antes da lista de sessões. */}
+      {ehDono && <PainelFrequenciaOferta oferta={oferta} sessoes={sessoes} />}
+
       <section className="card card-stack" aria-label="Sessões da oferta">
         <div className="pagina-topo">
           <div>
@@ -512,8 +515,6 @@ export function PaginaDetalheOferta() {
           </div>
         )}
       </section>
-
-      {ehDono && <PainelFrequenciaOferta oferta={oferta} sessoes={sessoes} />}
     </div>
   );
 }
