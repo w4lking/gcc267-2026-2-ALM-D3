@@ -29,11 +29,16 @@ npm run dev               # http://localhost:5173
 
 As datas são relativas ao dia em que o seed rodou: sempre há sessões passadas e futuras.
 
-| Usuário | Papel |
-|---|---|
-| Carla Mendes | Monitora de **GCC216** — AED I (ter e qui, 14h–16h, 3 vagas, DCC - Sala 105) |
-| Diego Rocha | Monitor de **GEX104** — Cálculo I (qua, 19h–20h30, 5 vagas, online) |
-| Ana Souza, Bruno Lima, Júlia Castro | Alunos |
+Todas as contas usam a senha **`monitoria123`**. Nos passos abaixo, "entrar como Fulano"
+significa fazer login com o e-mail dele (em desenvolvimento, a tela de login lista as contas).
+
+| Usuário | E-mail | Papel |
+|---|---|---|
+| Carla Mendes | `carla@estudante.ufla.br` | Monitora de **GCC216** — AED I (ter e qui, 14h–16h, 3 vagas, DCC - Sala 105) |
+| Diego Rocha | `diego@estudante.ufla.br` | Monitor de **GEX104** — Cálculo I (qua, 19h–20h30, 5 vagas, online) |
+| Ana Souza | `ana@estudante.ufla.br` | Aluna |
+| Bruno Lima | `bruno@estudante.ufla.br` | Aluno |
+| Júlia Castro | `julia@estudante.ufla.br` | Aluna |
 
 Situação inicial:
 
@@ -43,14 +48,18 @@ Situação inicial:
   e outra com a Júlia **aguardando registro** de frequência.
 - **Última sessão de GCC216** do período: cancelada pela monitora.
 
-## 1. Identificação
+## 1. Login e cadastro
 
 | # | Passo | Resultado esperado | OK? |
 |---|---|---|---|
-| 1.1 | Abrir o frontend | Tela "entrar como" lista os 5 usuários, separados por papel | |
-| 1.2 | Entrar como **Ana** | Nome e papel aparecem no layout; menu de aluno | |
-| 1.3 | Trocar para **Carla** | Menu muda para o de monitor | |
-| 1.4 | Recarregar a página | Continua como Carla | |
+| 1.1 | Abrir o frontend | Redireciona para a tela de login | |
+| 1.2 | Entrar com `ana@estudante.ufla.br` e uma senha errada | "E-mail ou senha incorretos."; continua na tela de login | |
+| 1.3 | Entrar como **Ana** (senha `monitoria123`) | Nome e papel aparecem no layout; menu de aluno | |
+| 1.4 | Recarregar a página | Continua logada como Ana | |
+| 1.5 | Clicar em **Sair** e entrar como **Carla** | Menu muda para o de monitor | |
+| 1.6 | Sair, abrir a aba **Criar conta** e cadastrar um aluno novo (senha com 6+ caracteres) | Entra direto, com o nome no layout | |
+| 1.7 | Sair e tentar criar outra conta com o mesmo e-mail | Aviso de e-mail já cadastrado | |
+| 1.8 | Sem login, abrir `/agendamentos` | Vai para o login; depois de entrar como aluno, volta para "meus agendamentos" | |
 
 ## 2. Aluno: ofertas e agendamento
 
@@ -120,7 +129,7 @@ Entrar como **Diego**.
 
 | # | Passo | Resultado esperado | OK? |
 |---|---|---|---|
-| 6.1 | Com um usuário selecionado, rodar `npm run db:seed` e recarregar o frontend | O usuário salvo deixa de valer (`USUARIO_INVALIDO`) e o frontend volta para "entrar como" | |
+| 6.1 | Logado, rodar `npm run db:seed` e recarregar o frontend | A sessão deixa de valer (`TOKEN_INVALIDO`) e o frontend volta para o login com um aviso | |
 | 6.2 | Parar o backend e navegar no frontend | Mensagem de erro amigável, sem tela em branco | |
 | 6.3 | Abrir o frontend no celular, ou com a janela estreita | Telas utilizáveis | |
 

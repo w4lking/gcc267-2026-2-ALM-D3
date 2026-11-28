@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 
 const { prisma, limparBanco, encerrarBanco } = require('./ajuda/banco');
-const { criarUsuario, criarOfertaComSessoes, agendar } = require('./ajuda/fabrica');
+const { criarUsuario, criarOfertaComSessoes, agendar, como } = require('./ajuda/fabrica');
 const app = require('../src/app');
 
 let monitor;
@@ -19,8 +19,6 @@ beforeEach(async () => {
   outroAluno = await criarUsuario('ALUNO', 'Bruno');
 });
 after(encerrarBanco);
-
-const como = (usuario) => ({ 'X-Usuario-Id': String(usuario.id) });
 
 function assertErro(resposta, status, codigo) {
   assert.equal(resposta.status, status, JSON.stringify(resposta.body));
@@ -46,7 +44,7 @@ describe('POST /agendamentos', () => {
 
   test('exige aluno identificado e sessaoId válido', async () => {
     const oferta = await criarOfertaComSessoes(monitor);
-    assertErro(await request(app).post('/agendamentos').send({ sessaoId: 1 }), 401, 'IDENTIFICACAO_OBRIGATORIA');
+    assertErro(await request(app).post('/agendamentos').send({ sessaoId: 1 }), 401, 'AUTENTICACAO_OBRIGATORIA');
     assertErro(await agendarVia(monitor, oferta.sessoes[0].id), 403, 'PAPEL_NAO_PERMITIDO');
     assertErro(await agendarVia(aluno, 'abc'), 400, 'DADOS_INVALIDOS');
     assertErro(await agendarVia(aluno, 999999), 404, 'SESSAO_NAO_ENCONTRADA');
@@ -134,7 +132,7 @@ describe('GET /agendamentos', () => {
     assertErro(await listar(monitor), 400, 'DADOS_INVALIDOS');
     assertErro(await listar(outroMonitor, `?sessaoId=${oferta.sessoes[0].id}`), 403, 'ACESSO_NEGADO');
     assertErro(await listar(monitor, '?sessaoId=999999'), 404, 'SESSAO_NAO_ENCONTRADA');
-    assertErro(await request(app).get('/agendamentos'), 401, 'IDENTIFICACAO_OBRIGATORIA');
+    assertErro(await request(app).get('/agendamentos'), 401, 'AUTENTICACAO_OBRIGATORIA');
   });
 });
 

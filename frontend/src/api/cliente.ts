@@ -5,24 +5,23 @@ const URL_BASE_API = (
   (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3000'
 ).replace(/\/+$/, '');
 
-export const CHAVE_USUARIO_STORAGE = 'monitoria_usuario_atual';
+// Sessão salva no navegador: { token, usuario } devolvidos pelo login (ADR-0005).
+export const CHAVE_SESSAO_STORAGE = 'monitoria_sessao';
 
-type CallbackUsuarioInvalido = (mensagem: string) => void;
+type CallbackSessaoInvalida = (mensagem: string) => void;
 
-let callbackUsuarioInvalido: CallbackUsuarioInvalido | null = null;
+let callbackSessaoInvalida: CallbackSessaoInvalida | null = null;
 
-export function registrarCallbackUsuarioInvalido(cb: CallbackUsuarioInvalido | null): void {
-  callbackUsuarioInvalido = cb;
+export function registrarCallbackSessaoInvalida(cb: CallbackSessaoInvalida | null): void {
+  callbackSessaoInvalida = cb;
 }
 
-export function obterUsuarioIdSalvo(): number | null {
+export function obterTokenSalvo(): string | null {
   try {
-    const bruto = localStorage.getItem(CHAVE_USUARIO_STORAGE);
+    const bruto = localStorage.getItem(CHAVE_SESSAO_STORAGE);
     if (!bruto) return null;
-    const parsed = JSON.parse(bruto) as { id?: unknown };
-    return typeof parsed.id === 'number' && Number.isInteger(parsed.id) && parsed.id > 0
-      ? parsed.id
-      : null;
+    const parsed = JSON.parse(bruto) as { token?: unknown };
+    return typeof parsed.token === 'string' && parsed.token ? parsed.token : null;
   } catch {
     return null;
   }
@@ -45,9 +44,9 @@ export async function requisicaoApi<T>(
   }
 
   if (!ignorarUsuario) {
-    const usuarioId = obterUsuarioIdSalvo();
-    if (usuarioId !== null && !headers.has('X-Usuario-Id')) {
-      headers.set('X-Usuario-Id', String(usuarioId));
+    const token = obterTokenSalvo();
+    if (token !== null && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
   }
 
@@ -82,16 +81,14 @@ export async function requisicaoApi<T>(
     const mensagem =
       erroApi?.mensagem ?? `A requisição falhou com status ${resposta.status}.`;
 
-    if (resposta.status === 401 && codigo === 'USUARIO_INVALIDO') {
+    if (resposta.status === 401 && codigo === 'TOKEN_INVALIDO') {
       try {
-        localStorage.removeItem(CHAVE_USUARIO_STORAGE);
+        localStorage.removeItem(CHAVE_SESSAO_STORAGE);
       } catch {
         // Ignora falha de acesso ao storage
       }
-      if (callbackUsuarioInvalido) {
-        callbackUsuarioInvalido(
-          'O usuário selecionado não existe mais no banco. Escolha um usuário para continuar.',
-        );
+      if (callbackSessaoInvalida) {
+        callbackSessaoInvalida('Sua sessão expirou ou não é mais válida. Faça login novamente.');
       }
     }
 

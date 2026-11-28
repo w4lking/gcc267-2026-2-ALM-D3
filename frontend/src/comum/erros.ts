@@ -15,10 +15,9 @@ export class ErroHttp extends Error {
 const MENSAGENS_PADRAO: Record<string, string> = {
   CONEXAO_INDISPONIVEL:
     'Não foi possível conectar ao servidor da API. Verifique se o backend está em execução.',
-  USUARIO_INVALIDO:
-    'O usuário selecionado não existe mais no servidor. Escolha um usuário novamente.',
-  IDENTIFICACAO_OBRIGATORIA:
-    'Selecione um usuário para acessar esta funcionalidade.',
+  TOKEN_INVALIDO: 'Sua sessão expirou. Faça login novamente.',
+  AUTENTICACAO_OBRIGATORIA: 'Faça login para acessar esta funcionalidade.',
+  CREDENCIAIS_INVALIDAS: 'E-mail ou senha incorretos.',
   PAPEL_NAO_PERMITIDO:
     'Seu papel atual não tem permissão para realizar esta operação.',
   ACESSO_NEGADO:

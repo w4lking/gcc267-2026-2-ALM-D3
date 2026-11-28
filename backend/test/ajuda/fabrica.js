@@ -1,6 +1,7 @@
 // Cria dados de teste direto no banco, sem passar pelas regras da API.
 
 const { prisma } = require('./banco');
+const { gerarToken } = require('../../src/comum/autenticacao');
 
 const HORA_MS = 60 * 60 * 1000;
 let contador = 0;
@@ -42,4 +43,9 @@ function agendar(sessao, aluno, status = 'AGENDADO') {
   return prisma.agendamento.create({ data: { sessaoId: sessao.id, alunoId: aluno.id, status } });
 }
 
-module.exports = { criarUsuario, criarOfertaComSessoes, agendar };
+// Cabeçalho de uma requisição autenticada como `usuario`: request(app).get(...).set(como(usuario)).
+function como(usuario) {
+  return { Authorization: `Bearer ${gerarToken(usuario)}` };
+}
+
+module.exports = { criarUsuario, criarOfertaComSessoes, agendar, como };

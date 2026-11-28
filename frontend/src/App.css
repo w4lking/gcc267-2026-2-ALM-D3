@@ -638,3 +638,10 @@
     justify-self: start;
   }
 }
+
+/* Tela de login (ADR-0005) */
+.pagina-login {
+  width: 100%;
+  max-width: 440px;
+  margin: 1.5rem auto;
+}

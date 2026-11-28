@@ -8,6 +8,9 @@ const app = require('../src/app');
 const { identificarUsuario, exigirUsuario, exigirPapel } = require('../src/comum/identificacao');
 const { rotaNaoEncontrada, tratarErros } = require('../src/comum/tratamentoErros');
 const { conflito } = require('../src/comum/erros');
+const { gerarToken } = require('../src/comum/autenticacao');
+const { como } = require('./ajuda/fabrica');
+const jwt = require('jsonwebtoken');
 
 // App mínimo com rotas de exemplo para exercitar os middlewares.
 const appTeste = express();
@@ -46,47 +49,51 @@ function assertErro(resposta, status, codigo) {
   assert.equal(typeof resposta.body.erro.mensagem, 'string');
 }
 
-test('rota pública sem cabeçalho: req.usuario é null', async () => {
+test('rota pública sem token: req.usuario é null', async () => {
   const resposta = await request(appTeste).get('/publica');
   assert.equal(resposta.status, 200);
   assert.deepEqual(resposta.body, { usuario: null });
 });
 
-test('cabeçalho válido anexa o usuário em req.usuario', async () => {
-  const resposta = await request(appTeste).get('/publica').set('X-Usuario-Id', String(aluno.id));
+test('token válido anexa o usuário em req.usuario', async () => {
+  const resposta = await request(appTeste).get('/publica').set(como(aluno));
   assert.deepEqual(resposta.body, { usuario: 'Ana' });
 });
 
-test('cabeçalho com usuário inexistente responde 401', async () => {
-  const resposta = await request(appTeste).get('/publica').set('X-Usuario-Id', '999999');
-  assertErro(resposta, 401, 'USUARIO_INVALIDO');
-});
-
-test('cabeçalho com id inválido responde 401', async () => {
-  for (const valor of ['abc', '0', '-1', '1.5', '']) {
-    const resposta = await request(appTeste).get('/publica').set('X-Usuario-Id', valor);
-    assertErro(resposta, 401, 'USUARIO_INVALIDO');
+test('token inválido, expirado, de outro segredo ou malformado responde 401 TOKEN_INVALIDO', async () => {
+  const expirado = jwt.sign({ sub: String(aluno.id) }, process.env.JWT_SEGREDO, { expiresIn: -10 });
+  const outroSegredo = jwt.sign({ sub: String(aluno.id) }, 'outro-segredo');
+  for (const valor of [`Bearer ${expirado}`, `Bearer ${outroSegredo}`, 'Bearer abc', 'Bearer', gerarToken(aluno), '']) {
+    const resposta = await request(appTeste).get('/publica').set('Authorization', valor);
+    assertErro(resposta, 401, 'TOKEN_INVALIDO');
   }
 });
 
-test('exigirUsuario sem cabeçalho responde 401', async () => {
+test('token de usuário removido responde 401 TOKEN_INVALIDO', async () => {
+  const removido = await prisma.usuario.create({ data: { nome: 'Removido', email: 'removido@teste.br', papel: 'ALUNO' } });
+  const cabecalho = como(removido);
+  await prisma.usuario.delete({ where: { id: removido.id } });
+  assertErro(await request(appTeste).get('/publica').set(cabecalho), 401, 'TOKEN_INVALIDO');
+});
+
+test('exigirUsuario sem token responde 401', async () => {
   const resposta = await request(appTeste).get('/identificada');
-  assertErro(resposta, 401, 'IDENTIFICACAO_OBRIGATORIA');
+  assertErro(resposta, 401, 'AUTENTICACAO_OBRIGATORIA');
 });
 
 test('exigirPapel: papel permitido passa', async () => {
-  const resposta = await request(appTeste).get('/monitor').set('X-Usuario-Id', String(monitor.id));
+  const resposta = await request(appTeste).get('/monitor').set(como(monitor));
   assert.equal(resposta.status, 200);
 });
 
 test('exigirPapel: outro papel responde 403', async () => {
-  const resposta = await request(appTeste).get('/monitor').set('X-Usuario-Id', String(aluno.id));
+  const resposta = await request(appTeste).get('/monitor').set(como(aluno));
   assertErro(resposta, 403, 'PAPEL_NAO_PERMITIDO');
 });
 
-test('exigirPapel sem cabeçalho responde 401', async () => {
+test('exigirPapel sem token responde 401', async () => {
   const resposta = await request(appTeste).get('/monitor');
-  assertErro(resposta, 401, 'IDENTIFICACAO_OBRIGATORIA');
+  assertErro(resposta, 401, 'AUTENTICACAO_OBRIGATORIA');
 });
 
 test('ErroApi vira resposta no formato padrão', async () => {
@@ -123,6 +130,6 @@ test('app real: rota inexistente responde 404 no formato padrão', async () => {
 });
 
 test('app real: /health não depende de identificação', async () => {
-  const resposta = await request(app).get('/health').set('X-Usuario-Id', '999999');
+  const resposta = await request(app).get('/health').set('Authorization', 'Bearer invalido');
   assert.equal(resposta.status, 200);
 });

@@ -146,6 +146,18 @@ export interface CriarUsuarioPayload {
   nome: string;
   email: string;
   papel: Papel;
+  senha: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  senha: string;
+}
+
+// Resposta do login e do cadastro (ADR-0005).
+export interface SessaoAutenticada {
+  token: string;
+  usuario: Usuario;
 }
 
 export interface CriarOfertaPayload {

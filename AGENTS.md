@@ -68,7 +68,18 @@ cd frontend && npm run dev     # http://localhost:5173
 cd backend  && npm run dev     # http://localhost:3000  (GET /health)
 ```
 
-Variáveis de ambiente do backend: copie `backend/.env.example` para `backend/.env`.
+Variáveis de ambiente do backend: copie `backend/.env.example` para `backend/.env` e defina
+um `JWT_SEGREDO` aleatório (o próprio arquivo mostra como gerar).
+
+## Login
+
+E-mail e senha com token JWT ([ADR-0005](docs/adr/0005-login-com-email-e-senha.md)).
+O seed cria as contas de demonstração com a senha **`monitoria123`**
+(ex.: `carla@estudante.ufla.br` monitora, `ana@estudante.ufla.br` aluna); em desenvolvimento,
+a tela de login do frontend lista essas contas.
+
+Para chamar a API à mão: faça `POST /auth/login` e envie o `token` devolvido no cabeçalho
+`Authorization: Bearer <token>`.
 
 ## Testes
 
@@ -89,26 +100,27 @@ Como escrever:
 - Testes que usam o banco importam `test/ajuda/banco.js` **antes** do `app`: cada arquivo
   de teste ganha um SQLite temporário com as migrations aplicadas (o `dev.db` não é tocado).
 - Só arquivos `*.test.js` são executados; utilitários ficam em `test/ajuda/`.
+- `test/ajuda/fabrica.js` cria dados direto no banco (`criarUsuario`, `criarOfertaComSessoes`,
+  `agendar`) e gera o cabeçalho de login com `como(usuario)`.
 
 ```js
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 
-const { prisma, limparBanco, encerrarBanco } = require('./ajuda/banco'); // antes do app
+const { limparBanco, encerrarBanco } = require('./ajuda/banco'); // antes do app
+const { criarUsuario, como } = require('./ajuda/fabrica');
 const app = require('../src/app');
 
 let monitor;
 before(async () => {
   await limparBanco();
-  monitor = await prisma.usuario.create({
-    data: { nome: 'Carla', email: 'carla@teste.br', papel: 'MONITOR' },
-  });
+  monitor = await criarUsuario('MONITOR', 'Carla');
 });
 after(encerrarBanco);
 
-test('GET /usuarios/:id responde 200', async () => {
-  const resposta = await request(app).get(`/usuarios/${monitor.id}`);
+test('GET /usuarios/:id responde 200 para usuário autenticado', async () => {
+  const resposta = await request(app).get(`/usuarios/${monitor.id}`).set(como(monitor));
   assert.equal(resposta.status, 200);
 });
 ```

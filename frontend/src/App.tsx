@@ -11,11 +11,11 @@ import { PaginaDetalheSessao } from './oferta/PaginaDetalheSessao';
 import { PaginaMinhasOfertas } from './oferta/PaginaMinhasOfertas';
 import { PaginaNovaOferta } from './oferta/PaginaNovaOferta';
 import { PaginaOfertas } from './oferta/PaginaOfertas';
-import { PaginaEntrarComo } from './usuario/PaginaEntrarComo';
+import { PaginaLogin } from './usuario/PaginaLogin';
 
 function RotaInicial() {
   const { usuario } = useUsuario();
-  return <Navigate to={usuario ? '/ofertas' : '/entrar'} replace />;
+  return <Navigate to={usuario ? '/ofertas' : '/login'} replace />;
 }
 
 function PaginaNaoEncontrada() {
@@ -41,7 +41,8 @@ function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<RotaInicial />} />
-            <Route path="/entrar" element={<PaginaEntrarComo />} />
+            <Route path="/login" element={<PaginaLogin />} />
+            <Route path="/entrar" element={<Navigate to="/login" replace />} />
             <Route path="/ofertas" element={<PaginaOfertas />} />
             <Route path="/ofertas/:id" element={<PaginaDetalheOferta />} />
             <Route

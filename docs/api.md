@@ -7,7 +7,7 @@ equipe e feita no mesmo PR que altera a implementação.
 
 Decisões relacionadas:
 [ADR-0002 — Persistência](adr/0002-persistencia-sqlite-prisma.md) ·
-[ADR-0003 — Identificação](adr/0003-identificacao-simplificada.md) ·
+[ADR-0005 — Login](adr/0005-login-com-email-e-senha.md) ·
 [ADR-0004 — Ofertas recorrentes e sessões](adr/0004-ofertas-recorrentes-e-sessoes.md)
 
 ## Convenções gerais
@@ -17,7 +17,8 @@ Decisões relacionadas:
 - Datas e horas completas em **ISO 8601 UTC** (`2026-11-24T17:00:00.000Z`).
 - Datas sem hora em `AAAA-MM-DD`; horas semanais em `HH:mm`, no fuso **America/Sao_Paulo**.
 - IDs são inteiros.
-- Rotas que dependem do usuário exigem o cabeçalho **`X-Usuario-Id`** (ver ADR-0003).
+- Rotas que dependem do usuário exigem login: envie o token de `POST /auth/login` no cabeçalho
+  **`Authorization: Bearer <token>`** (ver ADR-0005). O token vale 8 horas.
   Na tabela de cada rota, a coluna **Quem** indica quem pode chamar; `—` significa que é pública.
 - Não há rotas `DELETE`: ofertas são **encerradas** e sessões e agendamentos são **cancelados**.
 
@@ -32,7 +33,7 @@ Todas as respostas de erro seguem o formato:
 | Status | Quando |
 |---|---|
 | `400` | Corpo ou parâmetros inválidos (campo faltando, tipo errado) |
-| `401` | `X-Usuario-Id` ausente ou de usuário inexistente |
+| `401` | Login ausente, token inválido ou expirado, ou credenciais incorretas |
 | `403` | Usuário não tem o papel ou a permissão para a operação |
 | `404` | Recurso não encontrado |
 | `409` | Violação de regra de negócio (sem vagas, agendamento duplicado etc.) |
@@ -44,9 +45,9 @@ Códigos gerais, válidos em qualquer rota (os específicos estão nas regras de
 |---|---|---|
 | `400` | `JSON_INVALIDO` | Corpo da requisição não é um JSON válido |
 | `400` | `DADOS_INVALIDOS` | Campo obrigatório ausente ou com formato errado; a mensagem indica o campo |
-| `401` | `IDENTIFICACAO_OBRIGATORIA` | Rota exige usuário e o `X-Usuario-Id` não foi enviado |
-| `401` | `USUARIO_INVALIDO` | `X-Usuario-Id` enviado com id inválido ou inexistente, **em qualquer rota**; o frontend deve descartar o usuário salvo |
-| `403` | `PAPEL_NAO_PERMITIDO` | Usuário identificado, mas com papel diferente do exigido |
+| `401` | `AUTENTICACAO_OBRIGATORIA` | Rota exige login e o cabeçalho `Authorization` não foi enviado |
+| `401` | `TOKEN_INVALIDO` | Token inválido, expirado ou de usuário removido, **em qualquer rota**; o frontend deve descartar a sessão salva e voltar ao login |
+| `403` | `PAPEL_NAO_PERMITIDO` | Usuário autenticado, mas com papel diferente do exigido |
 | `403` | `ACESSO_NEGADO` | O recurso pertence a outro usuário (ex.: oferta de outro monitor) |
 | `404` | `ROTA_NAO_ENCONTRADA` | Método ou caminho inexistente |
 | `500` | `ERRO_INTERNO` | Erro inesperado |
@@ -144,7 +145,7 @@ Quem pode ver quem está agendado numa sessão:
 | Monitor dono da oferta | A lista completa: agendamentos com status e dados do aluno | `GET /agendamentos?sessaoId=` (só das ofertas dele) e `GET /sessoes/:id` |
 | Aluno (qualquer um, mesmo sem estar agendado) | Só os nomes de quem está agendado | `GET /sessoes/:id` |
 | Outro monitor (de outra oferta) | Só os nomes | `GET /sessoes/:id` |
-| Sem identificação (sem `X-Usuario-Id`) | Ninguém, só a quantidade de vagas | `GET /ofertas/:id/sessoes` |
+| Sem login | Ninguém, só a quantidade de vagas | `GET /ofertas/:id/sessoes` |
 
 ## Endpoints
 
@@ -154,21 +155,48 @@ Quem pode ver quem está agendado numa sessão:
 |---|---|---|---|
 | `GET` | `/health` | — | Verifica se a API está no ar |
 
+### Autenticação
+
+| Método | Rota | Quem | Descrição |
+|---|---|---|---|
+| `POST` | `/auth/login` | — | Entra com e-mail e senha e recebe o token |
+| `GET` | `/auth/eu` | Qualquer usuário autenticado | Devolve o usuário do token (usado para validar a sessão salva) |
+
+`POST /auth/login`
+
+```json
+{ "email": "ana@estudante.ufla.br", "senha": "monitoria123" }
+```
+
+→ `200` com a sessão:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "usuario": { "id": 3, "nome": "Ana Souza", "email": "ana@estudante.ufla.br", "papel": "ALUNO" }
+}
+```
+
+`401 CREDENCIAIS_INVALIDAS`: e-mail inexistente ou senha errada (mesma resposta nos dois casos).
+
 ### Usuários
 
 | Método | Rota | Quem | Descrição |
 |---|---|---|---|
-| `POST` | `/usuarios` | — | Cadastra usuário |
-| `GET` | `/usuarios` | — | Lista usuários (`?papel=MONITOR`), usado na tela "entrar como" |
-| `GET` | `/usuarios/:id` | — | Detalha um usuário |
+| `POST` | `/usuarios` | — | Cadastra usuário e já devolve a sessão |
+| `GET` | `/usuarios` | Qualquer usuário autenticado | Lista usuários (`?papel=MONITOR`) |
+| `GET` | `/usuarios/:id` | Qualquer usuário autenticado | Detalha um usuário |
 
 `POST /usuarios`
 
 ```json
-{ "nome": "Ana Souza", "email": "ana@estudante.ufla.br", "papel": "ALUNO" }
+{ "nome": "Ana Souza", "email": "ana@estudante.ufla.br", "papel": "ALUNO", "senha": "minhasenha" }
 ```
 
-→ `201` com o usuário criado · `409 EMAIL_JA_CADASTRADO`
+→ `201` com a sessão (`{ token, usuario }`, igual ao login) · `409 EMAIL_JA_CADASTRADO` ·
+`400 DADOS_INVALIDOS` (senha com menos de 6 ou mais de 72 caracteres, e-mail inválido etc.)
+
+A senha nunca é devolvida pela API; o banco guarda só o hash bcrypt.
 
 ### Ofertas
 
@@ -215,7 +243,7 @@ Regras:
 
 | Método | Rota | Quem | Descrição |
 |---|---|---|---|
-| `GET` | `/sessoes/:id` | Qualquer usuário identificado | Detalha a sessão. Monitor dono: agendamentos completos. Demais: só os nomes dos agendados |
+| `GET` | `/sessoes/:id` | Qualquer usuário autenticado | Detalha a sessão. Monitor dono: agendamentos completos. Demais: só os nomes dos agendados |
 | `PATCH` | `/sessoes/:id/cancelar` | MONITOR dono | Cancela uma sessão específica (ex.: feriado) |
 
 `GET /sessoes/:id`, visto pelo monitor dono:
@@ -231,7 +259,7 @@ Regras:
 }
 ```
 
-Visto por qualquer outro usuário identificado:
+Visto por qualquer outro usuário autenticado:
 
 ```json
 {
@@ -242,7 +270,7 @@ Visto por qualquer outro usuário identificado:
 ```
 
 Regras:
-- Sem `X-Usuario-Id`: `401`. Para ver só as vagas, use `GET /ofertas/:id/sessoes`.
+- Sem login: `401 AUTENTICACAO_OBRIGATORIA`. Para ver só as vagas, use `GET /ofertas/:id/sessoes`.
 - Para quem não é o monitor dono, a lista `agendados` traz só os agendamentos com status `AGENDADO`.
 - Cancelar só é permitido com a sessão `PREVISTA` e antes do `inicio` (`409 SESSAO_NAO_CANCELAVEL`).
   Os agendamentos `AGENDADO` dela viram `CANCELADO`.

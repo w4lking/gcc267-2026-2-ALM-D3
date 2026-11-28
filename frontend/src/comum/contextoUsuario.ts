@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react';
-import type { Usuario } from '../tipos';
+import type { SessaoAutenticada, Usuario } from '../tipos';
 
 export interface ValorContextoUsuario {
   usuario: Usuario | null;
   avisoSessao: string | null;
-  entrarComo: (novoUsuario: Usuario) => void;
+  entrar: (sessao: SessaoAutenticada) => void;
   sair: () => void;
   limparAvisoSessao: () => void;
 }
