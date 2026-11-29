@@ -1,9 +1,10 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useUsuario } from './contextoUsuario';
 
 export function Layout() {
   const { usuario, sair } = useUsuario();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   function aoSair() {
     sair();
@@ -72,9 +73,11 @@ export function Layout() {
                 </button>
               </>
             ) : (
-              <Link to="/login" className="btn-trocar-usuario">
-                Entrar
-              </Link>
+              pathname !== '/login' && (
+                <Link to="/login" className="btn-trocar-usuario">
+                  Entrar
+                </Link>
+              )
             )}
           </div>
         </div>
